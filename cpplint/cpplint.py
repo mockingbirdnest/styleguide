@@ -541,6 +541,20 @@ _SEARCH_C_FILE = re.compile(r'\b(?:LINT_C_FILE|'
 # Match string that indicates we're working on a Linux Kernel file.
 _SEARCH_KERNEL_FILE = re.compile(r'\b(?:LINT_KERNEL_FILE)')
 
+# ASCII characters with the Pattern_Syntax property, escaped for use in a
+# character class.
+_ASCII_SYNTAX = r'''\-,;\:!?.'"()\[\]\{\}@*/\\\&#%`\^+<->|~\$'''
+# Following the advice in
+# https://www.unicode.org/reports/tr55/#Whitespace-Syntax,
+# we assume a string of non-ASCII-syntax, non-whitespace characters is an
+# identifier.
+# Trying to exactly match identifiers is a fool’s errand, since we do not have
+# access to the XID_* properties, let alone the ID_Compat_Math_* properties; \w+
+# misses combining marks as well as some of the ID_Compat_Math_* characters.
+# TODO(egg): Used only in namespaces for now; fix the many other \w+ in this
+# file.
+_LOOSE_IDENTIFIER = re.compile(r"[^\s" + _ASCII_SYNTAX + r"]")
+
 _regexp_compile_cache = {}
 
 # {str, set(int)}: a map from error categories to sets of linenumbers
@@ -2634,7 +2648,10 @@ class NestingState(object):
       # declarations even if it weren't followed by a whitespace, this
       # is so that we don't confuse our namespace checker.  The
       # missing spaces will be flagged by CheckSpacing.
-      namespace_decl_match = Match(r'^\s*namespace\b\s*([:\w]+)?(.*)$', line)
+      namespace_decl_match = Match(
+          r'''^\s*namespace\b\s*((?:''' + _LOOSE_IDENTIFIER +
+              r''']+|::)+)?(.*)$''',
+          line)
       if not namespace_decl_match:
         break
 
