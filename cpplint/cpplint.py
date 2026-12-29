@@ -2649,8 +2649,8 @@ class NestingState(object):
       # is so that we don't confuse our namespace checker.  The
       # missing spaces will be flagged by CheckSpacing.
       namespace_decl_match = Match(
-          r'''^\s*namespace\b\s*((?:''' + _LOOSE_IDENTIFIER +
-              r''']+|::)+)?(.*)$''',
+          r'''^\s*namespace\b\s*((?:''' + _LOOSE_IDENTIFIER.pattern +
+              r'''|::)+)?(.*)$''',
           line)
       if not namespace_decl_match:
         break
